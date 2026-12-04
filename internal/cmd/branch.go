@@ -110,8 +110,8 @@ var branchDeleteCmd = &cobra.Command{
 
 func init() {
 	// branch list flags
-	branchListCmd.Flags().IntVar(&brFlagPage, "page", 0, "页码")
-	branchListCmd.Flags().IntVar(&brFlagPerPage, "per-page", 0, "每页条数")
+	branchListCmd.Flags().IntVar(&brFlagPage, "page", 0, "页码，默认 1")
+	branchListCmd.Flags().IntVar(&brFlagPerPage, "per-page", 0, "每页条数，1-100，默认 20")
 
 	// branch create flags
 	branchCreateCmd.Flags().StringVar(&brFlagBranchName, "branch-name", "", "分支名称（必需）")

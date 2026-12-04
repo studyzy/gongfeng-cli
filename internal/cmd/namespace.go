@@ -49,8 +49,8 @@ var namespaceListCmd = &cobra.Command{
 func init() {
 	// namespace list flags
 	namespaceListCmd.Flags().StringVar(&nsListSearch, "search", "", "按关键字搜索命名空间")
-	namespaceListCmd.Flags().IntVar(&nsListPage, "page", 0, "页码")
-	namespaceListCmd.Flags().IntVar(&nsListPerPage, "per-page", 0, "每页条数")
+	namespaceListCmd.Flags().IntVar(&nsListPage, "page", 0, "页码，默认 1")
+	namespaceListCmd.Flags().IntVar(&nsListPerPage, "per-page", 0, "每页条数，1-100，默认 20")
 
 	namespaceCmd.AddCommand(namespaceListCmd)
 	rootCmd.AddCommand(namespaceCmd)

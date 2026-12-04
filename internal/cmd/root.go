@@ -35,6 +35,10 @@ var rootCmd = &cobra.Command{
 		if cmd.Name() == "login" {
 			return nil
 		}
+		// 内置 help 命令只打印命令列表，不需要认证
+		if cmd.Name() == "help" {
+			return nil
+		}
 		// skill 子命令（如 skill init）不需要认证
 		if parent := cmd.Parent(); parent != nil && parent.Name() == "skill" {
 			return nil
@@ -57,9 +61,16 @@ func Execute() {
 }
 
 func init() {
+	// 子命令的 --help 走 cobra 默认模板；用紧凑模板去掉重复的 Global Flags 块
+	// 与 "Use ... for more information" 尾巴，全局标志只在参考卡的 Global: 行写一次。
+	rootCmd.SetUsageTemplate(compactUsageTemplate)
+
 	// 根命令自定义 help：输出紧凑参考卡
 	defaultHelp := rootCmd.HelpFunc()
 	rootCmd.SetHelpFunc(func(cmd *cobra.Command, args []string) {
+		// 保证 --help（含子命令的 Available Commands 列表）中
+		// 现有命令在前、后续补充的命令在后
+		sortCommandsForHelp(rootCmd)
 		if cmd != rootCmd {
 			defaultHelp(cmd, args)
 			return
@@ -68,42 +79,47 @@ func init() {
 		printSpecOutput(os.Stdout, rootCmd, lines)
 	})
 
-	rootCmd.PersistentFlags().StringVar(&flagProjectID, "project-id", "", "项目 ID 或 namespace/project 路径（覆盖本地配置）")
+	rootCmd.PersistentFlags().StringVar(&flagProjectID, "project-id", "", "项目 ID 或 namespace/project 路径，覆盖本地配置（取值：int|namespace/project）")
 	rootCmd.PersistentFlags().BoolVar(&flagPretty, "pretty", false, "输出带缩进的 JSON，仅供人类阅读，AI Agent 不应使用（浪费 token）")
 	rootCmd.PersistentFlags().BoolVar(&flagJSON, "json", false, "强制 JSON 输出（列表默认已是 JSON，详情默认 Markdown 更省 token）")
 	rootCmd.PersistentFlags().StringVar(&flagToken, "token", "", "工蜂 Private Token")
-	rootCmd.PersistentFlags().StringVar(&flagBaseURL, "base-url", "", "工蜂实例 URL（默认 https://git.code.tencent.com/）")
+	rootCmd.PersistentFlags().StringVar(&flagBaseURL, "base-url", "", "工蜂实例 URL（覆盖配置；auth login 时用于新增/更新对应站点）")
 }
 
 // initClientAndConfig 初始化配置和 API 客户端
 func initClientAndConfig(cmd *cobra.Command) error {
-	cfg, err := config.LoadConfig()
+	// auth session 用 login/email/password 换取 token：不需要预置凭据，
+	// 也不参与按站点自动选站，直接用 --base-url 构造无凭据客户端。
+	if cmd.Name() == "session" {
+		return initSessionClient()
+	}
+
+	cfg, err := config.Resolve(config.Overrides{
+		Token:     flagToken,
+		BaseURL:   flagBaseURL,
+		ProjectID: flagProjectID,
+	})
 	if err != nil {
-		return err
+		output.PrintError(os.Stderr, "config_error", err.Error(),
+			"Check ~/.gongfeng.json sites, or force a connection with --token/--base-url.")
+		os.Exit(output.ExitParamError)
+		return nil
 	}
 
-	// 命令行标志覆盖配置
-	token := flagToken
-	if token == "" {
-		token = cfg.Token
-	}
-
+	token := cfg.Token
 	if token == "" {
 		output.PrintError(os.Stderr, "authentication_required",
 			"No valid credentials found",
 			"Run 'gongfeng auth login --token <token>'. "+
 				"You can also set GONGFENG_TOKEN environment variable.")
 		os.Exit(output.ExitAuthError)
+		return nil
 	}
 
 	// 构建客户端选项
 	var opts []gongfeng.ClientOptionFunc
-	baseURL := flagBaseURL
-	if baseURL == "" {
-		baseURL = cfg.BaseURL
-	}
-	if baseURL != "" {
-		opts = append(opts, gongfeng.WithBaseURL(baseURL))
+	if cfg.BaseURL != "" {
+		opts = append(opts, gongfeng.WithBaseURL(cfg.BaseURL))
 	}
 
 	client, err := gongfeng.NewClient(token, opts...)
@@ -115,10 +131,7 @@ func initClientAndConfig(cmd *cobra.Command) error {
 	}
 	apiClient = client
 
-	// project-id 标志覆盖配置
-	if flagProjectID == "" {
-		flagProjectID = cfg.ProjectID
-	}
+	flagProjectID = cfg.ProjectID
 
 	return nil
 }

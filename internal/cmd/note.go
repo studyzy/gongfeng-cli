@@ -29,7 +29,7 @@ var noteCmd = &cobra.Command{
 // MR 评论
 var mrNoteListCmd = &cobra.Command{
 	Use:   "mr-list <mr_id>",
-	Short: "获取 MR 评论列表",
+	Short: "获取 MR Note 列表（notes 接口）",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		requireProjectID()
@@ -66,7 +66,7 @@ var mrNoteShowCmd = &cobra.Command{
 
 var mrNoteCreateCmd = &cobra.Command{
 	Use:   "mr-create <mr_id>",
-	Short: "创建 MR 评论",
+	Short: "创建 MR Note（notes 接口，支持行级评论）",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		requireProjectID()
@@ -301,23 +301,23 @@ var reviewNoteUpdateCmd = &cobra.Command{
 
 func init() {
 	// mr-list flags
-	mrNoteListCmd.Flags().IntVar(&ntFlagPage, "page", 0, "页码")
-	mrNoteListCmd.Flags().IntVar(&ntFlagPerPage, "per-page", 0, "每页数量")
+	mrNoteListCmd.Flags().IntVar(&ntFlagPage, "page", 0, "页码，默认 1")
+	mrNoteListCmd.Flags().IntVar(&ntFlagPerPage, "per-page", 0, "每页数量，1-100，默认 20")
 
 	// mr-create flags
 	mrNoteCreateCmd.Flags().StringVar(&ntFlagBody, "body", "", "评论内容（必需）")
 	mrNoteCreateCmd.Flags().StringVar(&ntFlagPath, "path", "", "文件路径")
 	mrNoteCreateCmd.Flags().StringVar(&ntFlagLine, "line", "", "行号")
-	mrNoteCreateCmd.Flags().StringVar(&ntFlagLineType, "line-type", "", "行类型（new/old）")
-	mrNoteCreateCmd.Flags().StringVar(&ntFlagReviewerState, "reviewer-state", "", "评审状态")
+	mrNoteCreateCmd.Flags().StringVar(&ntFlagLineType, "line-type", "", "变更行类型（枚举：old/new）")
+	mrNoteCreateCmd.Flags().StringVar(&ntFlagReviewerState, "reviewer-state", "", "单文件评审状态（枚举：approved/change_required/change_denied）")
 
 	// mr-update flags
 	mrNoteUpdateCmd.Flags().StringVar(&ntFlagBody, "body", "", "评论内容（必需）")
-	mrNoteUpdateCmd.Flags().StringVar(&ntFlagReviewerState, "reviewer-state", "", "评审状态")
+	mrNoteUpdateCmd.Flags().StringVar(&ntFlagReviewerState, "reviewer-state", "", "单文件评审状态（枚举：approved/change_required/change_denied）")
 
 	// issue-list flags
-	issueNoteListCmd.Flags().IntVar(&ntFlagPage, "page", 0, "页码")
-	issueNoteListCmd.Flags().IntVar(&ntFlagPerPage, "per-page", 0, "每页数量")
+	issueNoteListCmd.Flags().IntVar(&ntFlagPage, "page", 0, "页码，默认 1")
+	issueNoteListCmd.Flags().IntVar(&ntFlagPerPage, "per-page", 0, "每页数量，1-100，默认 20")
 
 	// issue-create flags
 	issueNoteCreateCmd.Flags().StringVar(&ntFlagBody, "body", "", "评论内容（必需）")
@@ -326,19 +326,19 @@ func init() {
 	issueNoteUpdateCmd.Flags().StringVar(&ntFlagBody, "body", "", "评论内容（必需）")
 
 	// review-list flags
-	reviewNoteListCmd.Flags().IntVar(&ntFlagPage, "page", 0, "页码")
-	reviewNoteListCmd.Flags().IntVar(&ntFlagPerPage, "per-page", 0, "每页数量")
+	reviewNoteListCmd.Flags().IntVar(&ntFlagPage, "page", 0, "页码，默认 1")
+	reviewNoteListCmd.Flags().IntVar(&ntFlagPerPage, "per-page", 0, "每页数量，1-100，默认 20")
 
 	// review-create flags
 	reviewNoteCreateCmd.Flags().StringVar(&ntFlagBody, "body", "", "评论内容（必需）")
 	reviewNoteCreateCmd.Flags().StringVar(&ntFlagPath, "path", "", "文件路径")
 	reviewNoteCreateCmd.Flags().StringVar(&ntFlagLine, "line", "", "行号")
-	reviewNoteCreateCmd.Flags().StringVar(&ntFlagLineType, "line-type", "", "行类型（new/old）")
-	reviewNoteCreateCmd.Flags().StringVar(&ntFlagReviewerState, "reviewer-state", "", "评审状态")
+	reviewNoteCreateCmd.Flags().StringVar(&ntFlagLineType, "line-type", "", "变更行类型（枚举：old/new）")
+	reviewNoteCreateCmd.Flags().StringVar(&ntFlagReviewerState, "reviewer-state", "", "单文件评审状态（枚举：approved/change_required/change_denied）")
 
 	// review-update flags
 	reviewNoteUpdateCmd.Flags().StringVar(&ntFlagBody, "body", "", "评论内容（必需）")
-	reviewNoteUpdateCmd.Flags().StringVar(&ntFlagReviewerState, "reviewer-state", "", "评审状态")
+	reviewNoteUpdateCmd.Flags().StringVar(&ntFlagReviewerState, "reviewer-state", "", "单文件评审状态（枚举：approved/change_required/change_denied）")
 
 	noteCmd.AddCommand(
 		mrNoteListCmd, mrNoteShowCmd, mrNoteCreateCmd, mrNoteUpdateCmd,

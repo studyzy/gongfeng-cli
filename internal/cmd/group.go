@@ -190,8 +190,8 @@ var groupMembersCmd = &cobra.Command{
 func init() {
 	// group list flags
 	groupListCmd.Flags().StringVar(&grpListSearch, "search", "", "按关键字搜索项目组")
-	groupListCmd.Flags().IntVar(&grpListPage, "page", 0, "页码")
-	groupListCmd.Flags().IntVar(&grpListPerPage, "per-page", 0, "每页条数")
+	groupListCmd.Flags().IntVar(&grpListPage, "page", 0, "页码，默认 1")
+	groupListCmd.Flags().IntVar(&grpListPerPage, "per-page", 0, "每页条数，1-100，默认 20")
 
 	// group create flags
 	groupCreateCmd.Flags().StringVar(&grpCreateName, "name", "", "项目组名称（必需）")
@@ -203,8 +203,8 @@ func init() {
 	groupUpdateCmd.Flags().StringVar(&grpUpdateDescription, "description", "", "项目组描述")
 
 	// group members flags
-	groupMembersCmd.Flags().IntVar(&grpMembersPage, "page", 0, "页码")
-	groupMembersCmd.Flags().IntVar(&grpMembersPerPage, "per-page", 0, "每页条数")
+	groupMembersCmd.Flags().IntVar(&grpMembersPage, "page", 0, "页码，默认 1")
+	groupMembersCmd.Flags().IntVar(&grpMembersPerPage, "per-page", 0, "每页条数，1-100，默认 20")
 
 	groupCmd.AddCommand(groupListCmd, groupShowCmd, groupCreateCmd, groupUpdateCmd, groupDeleteCmd, groupMembersCmd)
 	rootCmd.AddCommand(groupCmd)

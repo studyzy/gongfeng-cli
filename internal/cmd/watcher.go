@@ -103,11 +103,11 @@ var watcherUnwatchCmd = &cobra.Command{
 
 func init() {
 	// watcher list flags
-	watcherListCmd.Flags().IntVar(&waFlagPage, "page", 0, "页码")
-	watcherListCmd.Flags().IntVar(&waFlagPerPage, "per-page", 0, "每页条数")
+	watcherListCmd.Flags().IntVar(&waFlagPage, "page", 0, "页码，默认 1")
+	watcherListCmd.Flags().IntVar(&waFlagPerPage, "per-page", 0, "每页条数，1-100，默认 20")
 
 	// watcher watch flags
-	watcherWatchCmd.Flags().BoolVar(&waFlagMute, "mute", false, "静默关注（不接收通知）")
+	watcherWatchCmd.Flags().BoolVar(&waFlagMute, "mute", false, "静默关注，布尔值，true 不接收通知，默认 false")
 
 	watcherCmd.AddCommand(watcherListCmd, watcherStatusCmd, watcherWatchCmd, watcherUnwatchCmd)
 	rootCmd.AddCommand(watcherCmd)

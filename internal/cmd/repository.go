@@ -248,8 +248,8 @@ func init() {
 	// tree flags
 	repoTreeCmd.Flags().StringVar(&rpFlagPath, "path", "", "子目录路径")
 	repoTreeCmd.Flags().StringVar(&rpFlagRef, "ref-name", "", "分支/Tag/SHA")
-	repoTreeCmd.Flags().IntVar(&rpFlagPage, "page", 0, "页码")
-	repoTreeCmd.Flags().IntVar(&rpFlagPerPage, "per-page", 0, "每页数量")
+	repoTreeCmd.Flags().IntVar(&rpFlagPage, "page", 0, "页码，默认 1")
+	repoTreeCmd.Flags().IntVar(&rpFlagPerPage, "per-page", 0, "每页数量，1-100，默认 20")
 
 	// file flags
 	repoFileCmd.Flags().StringVar(&rpFlagFilePath, "file-path", "", "文件路径（必需）")
@@ -260,14 +260,14 @@ func init() {
 	repoCreateFileCmd.Flags().StringVar(&rpFlagBranch, "branch-name", "", "分支名（必需）")
 	repoCreateFileCmd.Flags().StringVar(&rpFlagContent, "content", "", "文件内容（必需）")
 	repoCreateFileCmd.Flags().StringVar(&rpFlagCommitMessage, "commit-message", "", "提交信息（必需）")
-	repoCreateFileCmd.Flags().StringVar(&rpFlagEncoding, "encoding", "", "文件编码（如 base64）")
+	repoCreateFileCmd.Flags().StringVar(&rpFlagEncoding, "encoding", "", "内容编码，默认 text（枚举：text/base64）")
 
 	// update-file flags
 	repoUpdateFileCmd.Flags().StringVar(&rpFlagFilePath, "file-path", "", "文件路径（必需）")
 	repoUpdateFileCmd.Flags().StringVar(&rpFlagBranch, "branch-name", "", "分支名（必需）")
 	repoUpdateFileCmd.Flags().StringVar(&rpFlagContent, "content", "", "文件内容（必需）")
 	repoUpdateFileCmd.Flags().StringVar(&rpFlagCommitMessage, "commit-message", "", "提交信息（必需）")
-	repoUpdateFileCmd.Flags().StringVar(&rpFlagEncoding, "encoding", "", "文件编码（如 base64）")
+	repoUpdateFileCmd.Flags().StringVar(&rpFlagEncoding, "encoding", "", "内容编码，默认 text（枚举：text/base64）")
 
 	// delete-file flags
 	repoDeleteFileCmd.Flags().StringVar(&rpFlagFilePath, "file-path", "", "文件路径（必需）")
@@ -277,13 +277,13 @@ func init() {
 	// compare flags
 	repoCompareCmd.Flags().StringVar(&rpFlagFrom, "from", "", "源分支/Tag/SHA（必需）")
 	repoCompareCmd.Flags().StringVar(&rpFlagTo, "to", "", "目标分支/Tag/SHA（必需）")
-	repoCompareCmd.Flags().BoolVar(&rpFlagStraight, "straight", false, "使用直接比较模式")
+	repoCompareCmd.Flags().BoolVar(&rpFlagStraight, "straight", false, "直接比较模式，布尔值；true 两点比较/false 三点比较，默认 false")
 
 	// raw flags
-	repoRawCmd.Flags().StringVar(&rpFlagRawFilePath, "filepath", "", "文件路径")
+	repoRawCmd.Flags().StringVar(&rpFlagRawFilePath, "filepath", "", "文件路径（raw/blob 接口的 filepath 参数）")
 
 	// commit-blob flags
-	repoCommitBlobCmd.Flags().StringVar(&rpFlagRawFilePath, "filepath", "", "文件路径")
+	repoCommitBlobCmd.Flags().StringVar(&rpFlagRawFilePath, "filepath", "", "文件路径（raw/blob 接口的 filepath 参数）")
 
 	repoCmd.AddCommand(repoTreeCmd, repoFileCmd, repoCreateFileCmd, repoUpdateFileCmd, repoDeleteFileCmd, repoCompareCmd, repoRawCmd, repoCommitBlobCmd)
 	rootCmd.AddCommand(repoCmd)

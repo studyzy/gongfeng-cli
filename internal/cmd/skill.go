@@ -47,9 +47,11 @@ var skillCmd = &cobra.Command{
 // skillInitCmd 是 skill init 子命令
 var skillInitCmd = &cobra.Command{
 	Use:   "init",
-	Short: "为 AI Coding 工具生成 gongfeng CLI 的 SKILL.md",
-	Long:  "扫描当前目录，交互式选择 AI Coding 工具，为选中的工具生成 gongfeng CLI 的 SKILL.md 指令文件。",
-	RunE:  runSkillInit,
+	Short: "交互式生成 SKILL.md（需 TTY，AI 非交互调用会阻塞）",
+	Long: "扫描当前目录，交互式选择 AI Coding 工具，为选中的工具生成 gongfeng CLI 的 SKILL.md 指令文件。\n" +
+		"需要 TTY 输入，AI Agent 非交互调用会阻塞。支持的目录：" +
+		".claude/.codebuddy/.cursor/.windsurf/.trae/.codex/.gemini/.cline/.roo/.augment。",
+	RunE: runSkillInit,
 }
 
 func init() {
@@ -185,37 +187,18 @@ func generateSkillContent(root *cobra.Command) string {
 func buildCommandReferenceMarkdown(root *cobra.Command) string {
 	lines := buildSpecLines(root)
 	var b strings.Builder
+	b.WriteString(buildGlobalLine(root) + "\n")
+	b.WriteString(globalNotes + "\n")
+	b.WriteString(argLegend + "\n")
 	lastGroup := ""
 	for _, l := range lines {
 		if l.group != lastGroup {
-			if lastGroup != "" {
-				b.WriteString("```\n\n")
-			}
-			short := getGroupShort(root, l.group)
-			if short != "" {
-				b.WriteString("### " + l.group + " — " + short + "\n\n")
-			} else {
-				b.WriteString("### " + l.group + "\n\n")
-			}
-			b.WriteString("```bash\n")
+			b.WriteString("\n# " + l.group + "\n")
 			lastGroup = l.group
 		}
 		b.WriteString(l.text + "\n")
 	}
-	if lastGroup != "" {
-		b.WriteString("```\n")
-	}
-	return b.String()
-}
-
-// getGroupShort 获取指定分组命令的 Short 描述
-func getGroupShort(root *cobra.Command, group string) string {
-	for _, cmd := range root.Commands() {
-		if cmd.Name() == group {
-			return cmd.Short
-		}
-	}
-	return ""
+	return strings.TrimRight(b.String(), "\n")
 }
 
 // writeSkillFile 将 SKILL.md 写入指定工具的 skills/gongfeng/ 目录

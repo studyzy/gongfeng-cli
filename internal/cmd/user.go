@@ -264,12 +264,12 @@ var userFindByEmailCmd = &cobra.Command{
 func init() {
 	// user list flags
 	userListCmd.Flags().StringVar(&userListSearch, "search", "", "按关键字搜索用户")
-	userListCmd.Flags().IntVar(&userListPage, "page", 0, "页码")
-	userListCmd.Flags().IntVar(&userListPerPage, "per-page", 0, "每页条数")
+	userListCmd.Flags().IntVar(&userListPage, "page", 0, "页码，默认 1")
+	userListCmd.Flags().IntVar(&userListPerPage, "per-page", 0, "每页条数，1-100，默认 20")
 
 	// user watched flags
-	userWatchedCmd.Flags().IntVar(&userWatchedPage, "page", 0, "页码")
-	userWatchedCmd.Flags().IntVar(&userWatchedPerPage, "per-page", 0, "每页条数")
+	userWatchedCmd.Flags().IntVar(&userWatchedPage, "page", 0, "页码，默认 1")
+	userWatchedCmd.Flags().IntVar(&userWatchedPerPage, "per-page", 0, "每页条数，1-100，默认 20")
 
 	// ssh-key-create flags
 	userSSHKeyCreateCmd.Flags().StringVar(&userSSHKeyTitle, "title", "", "SSH Key 标题（必需）")

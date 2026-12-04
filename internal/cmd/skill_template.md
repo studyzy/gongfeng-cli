@@ -25,4 +25,6 @@ gongfeng --token <your_token> ...
 
 ## 命令参考
 
+```text
 {{COMMAND_REFERENCE}}
+```

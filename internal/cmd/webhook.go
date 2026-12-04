@@ -21,6 +21,8 @@ var (
 	whFlagSSL           bool
 	whFlagPage          int
 	whFlagPerPage       int
+	whFlagReviewEvents  bool
+	whFlagToken         string
 )
 
 var webhookCmd = &cobra.Command{
@@ -73,6 +75,8 @@ var webhookShowCmd = &cobra.Command{
 var webhookCreateCmd = &cobra.Command{
 	Use:   "create",
 	Short: "创建 Webhook",
+	Long: "创建 Webhook。事件开关均为布尔值；未显式传入的开关会以 false 发送（覆盖 API 默认 push_events=true），至少显式给一个事件开关。\n" +
+		"--secret-token 是回调负载校验 token，与全局 --token（API Private Token）不同。",
 	RunE: func(cmd *cobra.Command, args []string) error {
 		requireProjectID()
 
@@ -88,7 +92,11 @@ var webhookCreateCmd = &cobra.Command{
 			MergeRequestsEvents:   gongfeng.Ptr(whFlagMREvents),
 			TagPushEvents:         gongfeng.Ptr(whFlagTagPushEvents),
 			NoteEvents:            gongfeng.Ptr(whFlagNoteEvents),
+			ReviewEvents:          gongfeng.Ptr(whFlagReviewEvents),
 			EnableSSLVerification: gongfeng.Ptr(whFlagSSL),
+		}
+		if whFlagToken != "" {
+			opts.Token = gongfeng.Ptr(whFlagToken)
 		}
 
 		hook, _, err := apiClient.Webhooks.AddWebhook(ctx, projectID(), opts)
@@ -103,6 +111,7 @@ var webhookCreateCmd = &cobra.Command{
 var webhookUpdateCmd = &cobra.Command{
 	Use:   "update <hook_id>",
 	Short: "编辑 Webhook",
+	Long:  "--secret-token 是回调负载校验 token，与全局 --token（API Private Token）不同。",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		requireProjectID()
@@ -131,6 +140,12 @@ var webhookUpdateCmd = &cobra.Command{
 		}
 		if cmd.Flags().Changed("enable-ssl-verification") {
 			opts.EnableSSLVerification = gongfeng.Ptr(whFlagSSL)
+		}
+		if cmd.Flags().Changed("review-events") {
+			opts.ReviewEvents = gongfeng.Ptr(whFlagReviewEvents)
+		}
+		if cmd.Flags().Changed("secret-token") {
+			opts.Token = gongfeng.Ptr(whFlagToken)
 		}
 
 		hook, _, err := apiClient.Webhooks.EditWebhook(ctx, projectID(), hookID, opts)
@@ -163,8 +178,8 @@ var webhookDeleteCmd = &cobra.Command{
 
 func init() {
 	// webhook list flags
-	webhookListCmd.Flags().IntVar(&whFlagPage, "page", 0, "页码")
-	webhookListCmd.Flags().IntVar(&whFlagPerPage, "per-page", 0, "每页条数")
+	webhookListCmd.Flags().IntVar(&whFlagPage, "page", 0, "页码，默认 1")
+	webhookListCmd.Flags().IntVar(&whFlagPerPage, "per-page", 0, "每页条数，1-100，默认 20")
 
 	// webhook create flags
 	webhookCreateCmd.Flags().StringVar(&whFlagURL, "url", "", "Webhook URL（必需）")
@@ -173,6 +188,8 @@ func init() {
 	webhookCreateCmd.Flags().BoolVar(&whFlagMREvents, "merge-requests-events", false, "合并请求事件触发")
 	webhookCreateCmd.Flags().BoolVar(&whFlagTagPushEvents, "tag-push-events", false, "Tag 推送事件触发")
 	webhookCreateCmd.Flags().BoolVar(&whFlagNoteEvents, "note-events", false, "评论事件触发")
+	webhookCreateCmd.Flags().BoolVar(&whFlagReviewEvents, "review-events", false, "评审事件触发")
+	webhookCreateCmd.Flags().StringVar(&whFlagToken, "secret-token", "", "回调负载校验 token，不会出现在返回值中")
 	webhookCreateCmd.Flags().BoolVar(&whFlagSSL, "enable-ssl-verification", false, "启用 SSL 验证")
 
 	// webhook update flags
@@ -182,6 +199,8 @@ func init() {
 	webhookUpdateCmd.Flags().BoolVar(&whFlagMREvents, "merge-requests-events", false, "合并请求事件触发")
 	webhookUpdateCmd.Flags().BoolVar(&whFlagTagPushEvents, "tag-push-events", false, "Tag 推送事件触发")
 	webhookUpdateCmd.Flags().BoolVar(&whFlagNoteEvents, "note-events", false, "评论事件触发")
+	webhookUpdateCmd.Flags().BoolVar(&whFlagReviewEvents, "review-events", false, "评审事件触发")
+	webhookUpdateCmd.Flags().StringVar(&whFlagToken, "secret-token", "", "回调负载校验 token，不会出现在返回值中")
 	webhookUpdateCmd.Flags().BoolVar(&whFlagSSL, "enable-ssl-verification", false, "启用 SSL 验证")
 
 	webhookCmd.AddCommand(webhookListCmd, webhookShowCmd, webhookCreateCmd, webhookUpdateCmd, webhookDeleteCmd)

@@ -127,14 +127,14 @@ var releaseDeleteCmd = &cobra.Command{
 
 func init() {
 	// list flags
-	releaseListCmd.Flags().IntVar(&rlFlagPage, "page", 0, "页码")
-	releaseListCmd.Flags().IntVar(&rlFlagPerPage, "per-page", 0, "每页数量")
+	releaseListCmd.Flags().IntVar(&rlFlagPage, "page", 0, "页码，默认 1")
+	releaseListCmd.Flags().IntVar(&rlFlagPerPage, "per-page", 0, "每页数量，1-100，默认 20")
 
 	// create flags
 	releaseCreateCmd.Flags().StringVar(&rlFlagTag, "tag", "", "Tag 名称（必需）")
-	releaseCreateCmd.Flags().StringVar(&rlFlagStartPoint, "start-point", "", "起始点（分支名或 SHA）")
+	releaseCreateCmd.Flags().StringVar(&rlFlagStartPoint, "start-point", "", "起始点，可为 commit hash/分支名/tag（取值：sha|branch|tag）")
 	releaseCreateCmd.Flags().StringVar(&rlFlagTitle, "title", "", "Release 标题")
-	releaseCreateCmd.Flags().StringVar(&rlFlagType, "type", "", "Release 类型")
+	releaseCreateCmd.Flags().StringVar(&rlFlagType, "type", "", "Release 类型，默认 release，官方文档未列其他可选值")
 	releaseCreateCmd.Flags().StringVar(&rlFlagDescription, "description", "", "Release 描述")
 
 	// update flags

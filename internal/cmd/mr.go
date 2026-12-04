@@ -12,21 +12,27 @@ import (
 
 // mr 子命令独有的 flag 变量
 var (
-	mrFlagState        string
-	mrFlagOrderBy      string
-	mrFlagSort         string
-	mrFlagPage         int
-	mrFlagPerPage      int
-	mrFlagSourceBranch string
-	mrFlagTargetBranch string
-	mrFlagTitle        string
-	mrFlagDescription  string
-	mrFlagAssigneeID   int
-	mrFlagReviewers    string
-	mrFlagApproverRule int
-	mrFlagStateEvent   string
-	mrFlagMergeMsg     string
-	mrFlagTargetProjID int
+	mrFlagState                 string
+	mrFlagOrderBy               string
+	mrFlagSort                  string
+	mrFlagPage                  int
+	mrFlagPerPage               int
+	mrFlagSourceBranch          string
+	mrFlagTargetBranch          string
+	mrFlagTitle                 string
+	mrFlagDescription           string
+	mrFlagAssigneeID            int
+	mrFlagReviewers             string
+	mrFlagApproverRule          int
+	mrFlagStateEvent            string
+	mrFlagMergeMsg              string
+	mrFlagTargetProjID          int
+	mrFlagIID                   int
+	mrFlagLabels                string
+	mrFlagNecessaryReviewers    string
+	mrFlagNecessaryApproverRule int
+	mrFlagCreatedAfter          string
+	mrFlagCreatedBefore         string
 )
 
 var mrCmd = &cobra.Command{
@@ -58,6 +64,9 @@ var mrListCmd = &cobra.Command{
 		}
 		if mrFlagSort != "" {
 			opts.Sort = gongfeng.Ptr(mrFlagSort)
+		}
+		if mrFlagIID != 0 {
+			opts.IID = gongfeng.Ptr(mrFlagIID)
 		}
 		mrs, _, err := apiClient.MergeRequests.ListMergeRequests(context.Background(), projectID(), opts)
 		if err != nil {
@@ -99,7 +108,7 @@ var mrCreateCmd = &cobra.Command{
   # fork → 上游（源分支在你的 fork，合入主仓库）
   gongfeng --project-id me/repo mr create \
     --source-branch feature/x --target-branch master \
-    --target-project-id cls_team/repo --title "feat: x"`,
+    --target-project-id 123456 --title "feat: x"`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		requireProjectID()
 		if mrFlagSourceBranch == "" {
@@ -131,6 +140,15 @@ var mrCreateCmd = &cobra.Command{
 		if mrFlagTargetProjID != 0 {
 			opts.TargetProjectID = gongfeng.Ptr(mrFlagTargetProjID)
 		}
+		if mrFlagLabels != "" {
+			opts.Labels = gongfeng.Ptr(mrFlagLabels)
+		}
+		if mrFlagNecessaryReviewers != "" {
+			opts.NecessaryReviewers = gongfeng.Ptr(mrFlagNecessaryReviewers)
+		}
+		if mrFlagNecessaryApproverRule != 0 {
+			opts.NecessaryApproverRule = gongfeng.Ptr(mrFlagNecessaryApproverRule)
+		}
 		mr, _, err := apiClient.MergeRequests.CreateMergeRequest(context.Background(), projectID(), opts)
 		if err != nil {
 			exitWithAPIError(err)
@@ -161,6 +179,9 @@ var mrUpdateCmd = &cobra.Command{
 		}
 		if mrFlagStateEvent != "" {
 			opts.StateEvent = gongfeng.Ptr(mrFlagStateEvent)
+		}
+		if mrFlagLabels != "" {
+			opts.Labels = gongfeng.Ptr(mrFlagLabels)
 		}
 		mr, _, err := apiClient.MergeRequests.UpdateMergeRequest(context.Background(), projectID(), mrID, opts)
 		if err != nil {
@@ -238,6 +259,12 @@ var mrCommentsCmd = &cobra.Command{
 				PerPage: mrFlagPerPage,
 			},
 		}
+		if mrFlagCreatedAfter != "" {
+			opts.CreatedAfter = gongfeng.Ptr(mrFlagCreatedAfter)
+		}
+		if mrFlagCreatedBefore != "" {
+			opts.CreatedBefore = gongfeng.Ptr(mrFlagCreatedBefore)
+		}
 		comments, _, err := apiClient.MergeRequests.ListMRComments(context.Background(), projectID(), mrID, opts)
 		if err != nil {
 			exitWithAPIError(err)
@@ -263,11 +290,12 @@ var mrDownloadFilesCmd = &cobra.Command{
 
 func init() {
 	// list flags
-	mrListCmd.Flags().StringVar(&mrFlagState, "state", "", "MR 状态过滤（opened/closed/merged/all）")
-	mrListCmd.Flags().StringVar(&mrFlagOrderBy, "order-by", "", "排序字段")
-	mrListCmd.Flags().StringVar(&mrFlagSort, "sort", "", "排序方向（asc/desc）")
-	mrListCmd.Flags().IntVar(&mrFlagPage, "page", 0, "页码")
-	mrListCmd.Flags().IntVar(&mrFlagPerPage, "per-page", 0, "每页数量")
+	mrListCmd.Flags().StringVar(&mrFlagState, "state", "", "MR 状态过滤，不填返回全部（枚举：opened/closed/merged）")
+	mrListCmd.Flags().StringVar(&mrFlagOrderBy, "order-by", "", "排序字段，默认 created_at（枚举：created_at/updated_at）")
+	mrListCmd.Flags().StringVar(&mrFlagSort, "sort", "", "排序方向，默认 desc（枚举：asc/desc）")
+	mrListCmd.Flags().IntVar(&mrFlagPage, "page", 0, "页码，默认 1")
+	mrListCmd.Flags().IntVar(&mrFlagPerPage, "per-page", 0, "每页数量，1-100，默认 20")
+	mrListCmd.Flags().IntVar(&mrFlagIID, "iid", 0, "项目内 MR 编号 iid 过滤")
 
 	// create flags
 	mrCreateCmd.Flags().StringVar(&mrFlagSourceBranch, "source-branch", "", "源分支（必需）")
@@ -275,27 +303,33 @@ func init() {
 	mrCreateCmd.Flags().StringVar(&mrFlagTitle, "title", "", "MR 标题（必需）")
 	mrCreateCmd.Flags().StringVar(&mrFlagDescription, "description", "", "MR 描述")
 	mrCreateCmd.Flags().IntVar(&mrFlagAssigneeID, "assignee-id", 0, "指派人 ID")
-	mrCreateCmd.Flags().StringVar(&mrFlagReviewers, "reviewers", "", "评审人")
-	mrCreateCmd.Flags().IntVar(&mrFlagApproverRule, "approver-rule", 0, "审批规则")
-	mrCreateCmd.Flags().IntVar(&mrFlagTargetProjID, "target-project-id", 0, "目标项目 ID（跨 fork 提交 MR 时指定合入项目）")
+	mrCreateCmd.Flags().StringVar(&mrFlagReviewers, "reviewers", "", "评审人 ID，逗号分隔（取值：id1,id2）")
+	mrCreateCmd.Flags().IntVar(&mrFlagApproverRule, "approver-rule", 0, "审批规则，-1 全部通过/1 单人通过/2+ 多人通过（枚举：-1/1/2+）")
+	mrCreateCmd.Flags().IntVar(&mrFlagTargetProjID, "target-project-id", 0, "目标项目 ID，跨 fork 提交 MR 时指定合入项目")
+	mrCreateCmd.Flags().StringVar(&mrFlagLabels, "labels", "", "MR 标签，逗号分隔（取值：a,b,c）")
+	mrCreateCmd.Flags().StringVar(&mrFlagNecessaryReviewers, "necessary-reviewers", "", "必要评审人 ID，逗号分隔（取值：id1,id2）")
+	mrCreateCmd.Flags().IntVar(&mrFlagNecessaryApproverRule, "necessary-approver-rule", 0, "必要评审人规则，0 不需要/-1 全部/1 单人/2+ 多人（枚举：0/-1/1/2+）")
 
 	// update flags
 	mrUpdateCmd.Flags().StringVar(&mrFlagTitle, "title", "", "MR 标题")
 	mrUpdateCmd.Flags().StringVar(&mrFlagDescription, "description", "", "MR 描述")
 	mrUpdateCmd.Flags().StringVar(&mrFlagTargetBranch, "target-branch", "", "目标分支")
 	mrUpdateCmd.Flags().IntVar(&mrFlagAssigneeID, "assignee-id", 0, "指派人 ID")
-	mrUpdateCmd.Flags().StringVar(&mrFlagStateEvent, "state-event", "", "状态事件（close/reopen/merge）")
+	mrUpdateCmd.Flags().StringVar(&mrFlagStateEvent, "state-event", "", "状态事件（枚举：close/reopen）")
+	mrUpdateCmd.Flags().StringVar(&mrFlagLabels, "labels", "", "MR 标签，逗号分隔（取值：a,b,c）")
 
 	// accept flags
 	mrAcceptCmd.Flags().StringVar(&mrFlagMergeMsg, "merge-commit-message", "", "合并提交信息")
 
 	// commits flags
-	mrCommitsCmd.Flags().IntVar(&mrFlagPage, "page", 0, "页码")
-	mrCommitsCmd.Flags().IntVar(&mrFlagPerPage, "per-page", 0, "每页数量")
+	mrCommitsCmd.Flags().IntVar(&mrFlagPage, "page", 0, "页码，默认 1")
+	mrCommitsCmd.Flags().IntVar(&mrFlagPerPage, "per-page", 0, "每页数量，1-100，默认 20")
 
 	// comments flags
-	mrCommentsCmd.Flags().IntVar(&mrFlagPage, "page", 0, "页码")
-	mrCommentsCmd.Flags().IntVar(&mrFlagPerPage, "per-page", 0, "每页数量")
+	mrCommentsCmd.Flags().IntVar(&mrFlagPage, "page", 0, "页码，默认 1")
+	mrCommentsCmd.Flags().IntVar(&mrFlagPerPage, "per-page", 0, "每页数量，1-100，默认 20")
+	mrCommentsCmd.Flags().StringVar(&mrFlagCreatedAfter, "created-after", "", "创建时间起始过滤（取值：yyyy-MM-dd'T'HH:mm:ssZ）")
+	mrCommentsCmd.Flags().StringVar(&mrFlagCreatedBefore, "created-before", "", "创建时间截止过滤（取值：yyyy-MM-dd'T'HH:mm:ssZ）")
 
 	mrCmd.AddCommand(mrListCmd, mrShowCmd, mrCreateCmd, mrUpdateCmd, mrAcceptCmd, mrChangesCmd, mrCommitsCmd, mrCommentsCmd, mrDownloadFilesCmd)
 	rootCmd.AddCommand(mrCmd)

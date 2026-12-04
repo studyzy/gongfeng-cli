@@ -44,15 +44,17 @@ var reviewCmd = &cobra.Command{
 var reviewInviteCmd = &cobra.Command{
 	Use:   "invite <mr_id>",
 	Short: "邀请 MR 评审人",
+	Long:  "--reviewer-id 与 --necessary-reviewer-id 至少填一个（官方文档：二者必须填写其中一个）。",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		requireProjectID()
 		mrID := atoi(args[0], "mr_id")
-		if rvFlagReviewerID == 0 {
-			exitWithParamError("--reviewer-id is required", "Specify the reviewer user ID")
+		if rvFlagReviewerID == 0 && rvFlagNecessaryReviewerID == 0 {
+			exitWithParamError("--reviewer-id or --necessary-reviewer-id is required", "Specify a reviewer user ID")
 		}
-		opts := &gongfeng.InviteMRReviewerOptions{
-			ReviewerID: gongfeng.Ptr(rvFlagReviewerID),
+		opts := &gongfeng.InviteMRReviewerOptions{}
+		if rvFlagReviewerID != 0 {
+			opts.ReviewerID = gongfeng.Ptr(rvFlagReviewerID)
 		}
 		if rvFlagNecessaryReviewerID != 0 {
 			opts.NecessaryReviewerID = gongfeng.Ptr(rvFlagNecessaryReviewerID)
@@ -351,7 +353,7 @@ var commitReviewReopenCmd = &cobra.Command{
 
 func init() {
 	// invite flags
-	reviewInviteCmd.Flags().IntVar(&rvFlagReviewerID, "reviewer-id", 0, "评审人用户 ID（必需）")
+	reviewInviteCmd.Flags().IntVar(&rvFlagReviewerID, "reviewer-id", 0, "评审人用户 ID，与 --necessary-reviewer-id 至少一个")
 	reviewInviteCmd.Flags().IntVar(&rvFlagNecessaryReviewerID, "necessary-reviewer-id", 0, "必要评审人用户 ID")
 
 	// remove flags
@@ -364,11 +366,11 @@ func init() {
 	reviewRejectCmd.Flags().StringVar(&rvFlagMessage, "message", "", "拒绝原因")
 
 	// commit-list flags
-	commitReviewListCmd.Flags().StringVar(&rvFlagState, "state", "", "评审状态过滤")
-	commitReviewListCmd.Flags().StringVar(&rvFlagOrderBy, "order-by", "", "排序字段")
-	commitReviewListCmd.Flags().StringVar(&rvFlagSort, "sort", "", "排序方向（asc/desc）")
-	commitReviewListCmd.Flags().IntVar(&rvFlagPage, "page", 0, "页码")
-	commitReviewListCmd.Flags().IntVar(&rvFlagPerPage, "per-page", 0, "每页数量")
+	commitReviewListCmd.Flags().StringVar(&rvFlagState, "state", "", "代码状态过滤，不填返回全部（枚举：approving/change_required/closed）")
+	commitReviewListCmd.Flags().StringVar(&rvFlagOrderBy, "order-by", "", "排序字段，默认 created_at（枚举：created_at/updated_at）")
+	commitReviewListCmd.Flags().StringVar(&rvFlagSort, "sort", "", "排序方向，默认 desc（枚举：asc/desc）")
+	commitReviewListCmd.Flags().IntVar(&rvFlagPage, "page", 0, "页码，默认 1")
+	commitReviewListCmd.Flags().IntVar(&rvFlagPerPage, "per-page", 0, "每页数量，1-100，默认 20")
 	commitReviewListCmd.Flags().IntVar(&rvFlagAuthorID, "author-id", 0, "作者 ID 过滤")
 
 	// commit-create flags
@@ -379,10 +381,10 @@ func init() {
 	commitReviewCreateCmd.Flags().StringVar(&rvFlagTargetCommit, "target-commit", "", "目标提交 SHA")
 	commitReviewCreateCmd.Flags().IntVar(&rvFlagTargetProjectID, "target-project-id", 0, "目标项目 ID")
 	commitReviewCreateCmd.Flags().StringVar(&rvFlagDescription, "description", "", "评审描述")
-	commitReviewCreateCmd.Flags().StringVar(&rvFlagReviewerIDs, "reviewer-ids", "", "评审人 ID 列表（逗号分隔）")
-	commitReviewCreateCmd.Flags().StringVar(&rvFlagNecessaryReviewerIDs, "necessary-reviewer-ids", "", "必要评审人 ID 列表（逗号分隔）")
-	commitReviewCreateCmd.Flags().IntVar(&rvFlagApproverRule, "approver-rule", 0, "审批规则")
-	commitReviewCreateCmd.Flags().IntVar(&rvFlagNecessaryApproverRule, "necessary-approver-rule", 0, "必要审批规则")
+	commitReviewCreateCmd.Flags().StringVar(&rvFlagReviewerIDs, "reviewer-ids", "", "评审人 ID 列表，逗号分隔（取值：id1,id2）")
+	commitReviewCreateCmd.Flags().StringVar(&rvFlagNecessaryReviewerIDs, "necessary-reviewer-ids", "", "必要评审人 ID 列表，逗号分隔（取值：id1,id2）")
+	commitReviewCreateCmd.Flags().IntVar(&rvFlagApproverRule, "approver-rule", 0, "审批规则，-1 全部通过/1 单人通过/2+ 多人通过（枚举：-1/1/2+）")
+	commitReviewCreateCmd.Flags().IntVar(&rvFlagNecessaryApproverRule, "necessary-approver-rule", 0, "必要审批人规则，0 不需要/-1 全部/1 单人/2+ 多人（枚举：0/-1/1/2+）")
 
 	// commit-update flags
 	commitReviewUpdateCmd.Flags().StringVar(&rvFlagTitle, "title", "", "评审标题")

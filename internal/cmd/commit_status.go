@@ -28,6 +28,7 @@ var (
 	csFlagTargetURL   string
 	csFlagDescription string
 	csFlagContext     string
+	csFlagBlock       bool
 )
 
 var commitStatusCmd = &cobra.Command{
@@ -79,7 +80,7 @@ var commitStatusCreateCmd = &cobra.Command{
 		requireProjectID()
 
 		if csFlagState == "" {
-			exitWithParamError("--state is required", "Provide a state with --state (pending/running/success/failed/canceled)")
+			exitWithParamError("--state is required", "Provide a state with --state (pending/success/error/failure)")
 		}
 
 		ctx := context.Background()
@@ -100,6 +101,9 @@ var commitStatusCreateCmd = &cobra.Command{
 		}
 		if csFlagContext != "" {
 			opts.Context = gongfeng.Ptr(csFlagContext)
+		}
+		if cmd.Flags().Changed("block") {
+			opts.Block = gongfeng.Ptr(csFlagBlock)
 		}
 
 		status, _, err := apiClient.CommitStatuses.CreateCommitStatus(ctx, projectID(), args[0], opts)
@@ -130,20 +134,21 @@ var commitStatusResultCmd = &cobra.Command{
 
 func init() {
 	// commit-status list flags
-	commitStatusListCmd.Flags().IntVar(&csFlagPage, "page", 0, "页码")
-	commitStatusListCmd.Flags().IntVar(&csFlagPerPage, "per-page", 0, "每页条数")
+	commitStatusListCmd.Flags().IntVar(&csFlagPage, "page", 0, "页码，默认 1")
+	commitStatusListCmd.Flags().IntVar(&csFlagPerPage, "per-page", 0, "每页条数，1-100，默认 20")
 	commitStatusListCmd.Flags().StringVar(&csFlagRef, "ref", "", "分支名或 Tag 名")
-	commitStatusListCmd.Flags().StringVar(&csFlagStage, "stage", "", "构建阶段")
+	commitStatusListCmd.Flags().StringVar(&csFlagStage, "stage", "", "构建阶段名，自由字符串，官方文档未列可选值")
 	commitStatusListCmd.Flags().StringVar(&csFlagName, "name", "", "检测名称")
-	commitStatusListCmd.Flags().BoolVar(&csFlagAll, "all", false, "返回所有状态（包括重试）")
+	commitStatusListCmd.Flags().BoolVar(&csFlagAll, "all", false, "返回所有状态，包括重试")
 
 	// commit-status create flags
-	commitStatusCreateCmd.Flags().StringVar(&csFlagState, "state", "", "状态（必需：pending/running/success/failed/canceled）")
+	commitStatusCreateCmd.Flags().StringVar(&csFlagState, "state", "", "检测状态（枚举：pending/success/error/failure）（必需）")
 	commitStatusCreateCmd.Flags().StringVar(&csFlagCreateRef, "ref", "", "分支名或 Tag 名")
 	commitStatusCreateCmd.Flags().StringVar(&csFlagCreateName, "name", "", "检测名称")
-	commitStatusCreateCmd.Flags().StringVar(&csFlagTargetURL, "target-url", "", "目标 URL")
-	commitStatusCreateCmd.Flags().StringVar(&csFlagDescription, "description", "", "描述信息")
-	commitStatusCreateCmd.Flags().StringVar(&csFlagContext, "context", "", "上下文标识")
+	commitStatusCreateCmd.Flags().StringVar(&csFlagTargetURL, "target-url", "", "目标 URL，最大 255 字节")
+	commitStatusCreateCmd.Flags().StringVar(&csFlagDescription, "description", "", "检测结果描述，最大 255 字节")
+	commitStatusCreateCmd.Flags().StringVar(&csFlagContext, "context", "", "上下文标识，默认 default")
+	commitStatusCreateCmd.Flags().BoolVar(&csFlagBlock, "block", false, "是否锁住提交和合并请求，默认 false")
 
 	commitStatusCmd.AddCommand(commitStatusListCmd, commitStatusCreateCmd, commitStatusResultCmd)
 	rootCmd.AddCommand(commitStatusCmd)

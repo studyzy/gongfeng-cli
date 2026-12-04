@@ -28,12 +28,16 @@ var (
 
 // project create flags
 var (
-	projCreateName            string
-	projCreatePath            string
-	projCreateDescription     string
-	projCreateNamespaceID     int
-	projCreateForkEnabled     bool
-	projCreateVisibilityLevel int
+	projCreateName                 string
+	projCreatePath                 string
+	projCreateDescription          string
+	projCreateNamespaceID          int
+	projCreateForkEnabled          bool
+	projCreateVisibilityLevel      int
+	projCreateIssuesEnabled        bool
+	projCreateMergeRequestsEnabled bool
+	projCreateWikiEnabled          bool
+	projCreatePublic               bool
 )
 
 // project update flags
@@ -47,6 +51,10 @@ var (
 	projUpdateReviewEnabled        bool
 	projUpdateForkEnabled          bool
 	projUpdateVisibilityLevel      int
+	projUpdateLimitFileSize        float64
+	projUpdateLimitLFSFileSize     float64
+	projUpdateTagNameRegex         string
+	projUpdateTagCreatePushLevel   int
 )
 
 // project members flags
@@ -139,6 +147,27 @@ var projectOwnedCmd = &cobra.Command{
 		if projListSearch != "" {
 			opts.Search = gongfeng.Ptr(projListSearch)
 		}
+		if projListOrderBy != "" {
+			opts.OrderBy = gongfeng.Ptr(projListOrderBy)
+		}
+		if projListSort != "" {
+			opts.Sort = gongfeng.Ptr(projListSort)
+		}
+		if cmd.Flags().Changed("archived") {
+			opts.Archived = gongfeng.Ptr(projListArchived)
+		}
+		if cmd.Flags().Changed("with-archived") {
+			opts.WithArchived = gongfeng.Ptr(projListWithArchived)
+		}
+		if cmd.Flags().Changed("with-push") {
+			opts.WithPush = gongfeng.Ptr(projListWithPush)
+		}
+		if cmd.Flags().Changed("abandoned") {
+			opts.Abandoned = gongfeng.Ptr(projListAbandoned)
+		}
+		if projListVisibilityLevels != "" {
+			opts.VisibilityLevels = gongfeng.Ptr(projListVisibilityLevels)
+		}
 
 		projects, _, err := apiClient.Projects.ListOwnedProjects(ctx, opts)
 		if err != nil {
@@ -200,6 +229,18 @@ var projectCreateCmd = &cobra.Command{
 		if projCreateVisibilityLevel != 0 {
 			opts.VisibilityLevel = gongfeng.Ptr(projCreateVisibilityLevel)
 		}
+		if cmd.Flags().Changed("issues-enabled") {
+			opts.IssuesEnabled = gongfeng.Ptr(projCreateIssuesEnabled)
+		}
+		if cmd.Flags().Changed("merge-requests-enabled") {
+			opts.MergeRequestsEnabled = gongfeng.Ptr(projCreateMergeRequestsEnabled)
+		}
+		if cmd.Flags().Changed("wiki-enabled") {
+			opts.WikiEnabled = gongfeng.Ptr(projCreateWikiEnabled)
+		}
+		if cmd.Flags().Changed("public") {
+			opts.Public = gongfeng.Ptr(projCreatePublic)
+		}
 
 		project, _, err := apiClient.Projects.CreateProject(ctx, opts)
 		if err != nil {
@@ -248,6 +289,18 @@ var projectUpdateCmd = &cobra.Command{
 		if projUpdateVisibilityLevel != 0 {
 			opts.VisibilityLevel = gongfeng.Ptr(projUpdateVisibilityLevel)
 		}
+		if cmd.Flags().Changed("limit-file-size") {
+			opts.LimitFileSize = gongfeng.Ptr(projUpdateLimitFileSize)
+		}
+		if cmd.Flags().Changed("limit-lfs-file-size") {
+			opts.LimitLFSFileSize = gongfeng.Ptr(projUpdateLimitLFSFileSize)
+		}
+		if projUpdateTagNameRegex != "" {
+			opts.TagNameRegex = gongfeng.Ptr(projUpdateTagNameRegex)
+		}
+		if cmd.Flags().Changed("tag-create-push-level") {
+			opts.TagCreatePushLevel = gongfeng.Ptr(projUpdateTagCreatePushLevel)
+		}
 
 		project, _, err := apiClient.Projects.UpdateProject(ctx, projectID(), opts)
 		if err != nil {
@@ -280,6 +333,31 @@ var projectSearchCmd = &cobra.Command{
 		ctx := context.Background()
 		opts := &gongfeng.ListProjectsOptions{
 			Search: gongfeng.Ptr(args[0]),
+			ListOptions: gongfeng.ListOptions{
+				Page:    projListPage,
+				PerPage: projListPerPage,
+			},
+		}
+		if projListOrderBy != "" {
+			opts.OrderBy = gongfeng.Ptr(projListOrderBy)
+		}
+		if projListSort != "" {
+			opts.Sort = gongfeng.Ptr(projListSort)
+		}
+		if cmd.Flags().Changed("archived") {
+			opts.Archived = gongfeng.Ptr(projListArchived)
+		}
+		if cmd.Flags().Changed("with-archived") {
+			opts.WithArchived = gongfeng.Ptr(projListWithArchived)
+		}
+		if cmd.Flags().Changed("with-push") {
+			opts.WithPush = gongfeng.Ptr(projListWithPush)
+		}
+		if cmd.Flags().Changed("abandoned") {
+			opts.Abandoned = gongfeng.Ptr(projListAbandoned)
+		}
+		if projListVisibilityLevels != "" {
+			opts.VisibilityLevels = gongfeng.Ptr(projListVisibilityLevels)
 		}
 		projects, _, err := apiClient.Projects.ListProjects(ctx, opts)
 		if err != nil {
@@ -473,20 +551,27 @@ var projectStarsCmd = &cobra.Command{
 func init() {
 	// project list flags
 	projectListCmd.Flags().StringVar(&projListSearch, "search", "", "按关键字搜索项目")
-	projectListCmd.Flags().StringVar(&projListOrderBy, "order-by", "", "排序字段（id, name, path, created_at, updated_at, last_activity_at）")
-	projectListCmd.Flags().StringVar(&projListSort, "sort", "", "排序方向（asc, desc）")
-	projectListCmd.Flags().IntVar(&projListPage, "page", 0, "页码")
-	projectListCmd.Flags().IntVar(&projListPerPage, "per-page", 0, "每页条数")
+	projectListCmd.Flags().StringVar(&projListOrderBy, "order-by", "", "排序字段，默认 created_at（枚举：id/name/path/created_at/updated_at/last_activity_at）")
+	projectListCmd.Flags().StringVar(&projListSort, "sort", "", "排序方向，默认 desc（枚举：asc/desc）")
+	projectListCmd.Flags().IntVar(&projListPage, "page", 0, "页码，默认 1")
+	projectListCmd.Flags().IntVar(&projListPerPage, "per-page", 0, "每页条数，1-100，默认 20")
 	projectListCmd.Flags().BoolVar(&projListArchived, "archived", false, "仅显示已归档项目")
 	projectListCmd.Flags().BoolVar(&projListWithArchived, "with-archived", false, "包含已归档项目")
 	projectListCmd.Flags().BoolVar(&projListWithPush, "with-push", false, "仅显示有推送的项目")
 	projectListCmd.Flags().BoolVar(&projListAbandoned, "abandoned", false, "仅显示废弃项目")
-	projectListCmd.Flags().StringVar(&projListVisibilityLevels, "visibility-levels", "", "可见性级别过滤")
+	projectListCmd.Flags().StringVar(&projListVisibilityLevels, "visibility-levels", "", "可见性级别过滤，逗号分隔，默认 0,10,20（取值：0,10,20）")
 
 	// project owned flags
-	projectOwnedCmd.Flags().IntVar(&projListPage, "page", 0, "页码")
-	projectOwnedCmd.Flags().IntVar(&projListPerPage, "per-page", 0, "每页条数")
+	projectOwnedCmd.Flags().IntVar(&projListPage, "page", 0, "页码，默认 1")
+	projectOwnedCmd.Flags().IntVar(&projListPerPage, "per-page", 0, "每页条数，1-100，默认 20")
 	projectOwnedCmd.Flags().StringVar(&projListSearch, "search", "", "按关键字搜索")
+	projectOwnedCmd.Flags().StringVar(&projListOrderBy, "order-by", "", "排序字段，默认 created_at（枚举：id/name/path/created_at/updated_at/last_activity_at）")
+	projectOwnedCmd.Flags().StringVar(&projListSort, "sort", "", "排序方向，默认 desc（枚举：asc/desc）")
+	projectOwnedCmd.Flags().BoolVar(&projListArchived, "archived", false, "仅显示已归档项目")
+	projectOwnedCmd.Flags().BoolVar(&projListWithArchived, "with-archived", false, "包含已归档项目")
+	projectOwnedCmd.Flags().BoolVar(&projListWithPush, "with-push", false, "仅显示有推送的项目")
+	projectOwnedCmd.Flags().BoolVar(&projListAbandoned, "abandoned", false, "仅显示废弃项目")
+	projectOwnedCmd.Flags().StringVar(&projListVisibilityLevels, "visibility-levels", "", "可见性级别过滤，逗号分隔，默认 0,10,20（取值：0,10,20）")
 
 	// project create flags
 	projectCreateCmd.Flags().StringVar(&projCreateName, "name", "", "项目名称（必需）")
@@ -494,7 +579,11 @@ func init() {
 	projectCreateCmd.Flags().StringVar(&projCreateDescription, "description", "", "项目描述")
 	projectCreateCmd.Flags().IntVar(&projCreateNamespaceID, "namespace-id", 0, "命名空间 ID")
 	projectCreateCmd.Flags().BoolVar(&projCreateForkEnabled, "fork-enabled", false, "允许 Fork")
-	projectCreateCmd.Flags().IntVar(&projCreateVisibilityLevel, "visibility-level", 0, "可见性级别")
+	projectCreateCmd.Flags().IntVar(&projCreateVisibilityLevel, "visibility-level", 0, "可见性级别，0 私有/10 内部/20 公共，默认 0（枚举：0/10/20）")
+	projectCreateCmd.Flags().BoolVar(&projCreateIssuesEnabled, "issues-enabled", false, "启用缺陷管理")
+	projectCreateCmd.Flags().BoolVar(&projCreateMergeRequestsEnabled, "merge-requests-enabled", false, "启用合并请求")
+	projectCreateCmd.Flags().BoolVar(&projCreateWikiEnabled, "wiki-enabled", false, "启用 Wiki")
+	projectCreateCmd.Flags().BoolVar(&projCreatePublic, "public", false, "公开项目")
 
 	// project update flags
 	projectUpdateCmd.Flags().StringVar(&projUpdateName, "name", "", "项目名称")
@@ -505,25 +594,40 @@ func init() {
 	projectUpdateCmd.Flags().BoolVar(&projUpdateWikiEnabled, "wiki-enabled", false, "启用 Wiki")
 	projectUpdateCmd.Flags().BoolVar(&projUpdateReviewEnabled, "review-enabled", false, "启用代码评审")
 	projectUpdateCmd.Flags().BoolVar(&projUpdateForkEnabled, "fork-enabled", false, "允许 Fork")
-	projectUpdateCmd.Flags().IntVar(&projUpdateVisibilityLevel, "visibility-level", 0, "可见性级别")
+	projectUpdateCmd.Flags().IntVar(&projUpdateVisibilityLevel, "visibility-level", 0, "可见性级别，0 私有/10 内部/20 公共，默认 0（枚举：0/10/20）")
+	projectUpdateCmd.Flags().Float64Var(&projUpdateLimitFileSize, "limit-file-size", 0, "文件大小限制，单位 MB")
+	projectUpdateCmd.Flags().Float64Var(&projUpdateLimitLFSFileSize, "limit-lfs-file-size", 0, "LFS 文件大小限制，单位 MB")
+	projectUpdateCmd.Flags().StringVar(&projUpdateTagNameRegex, "tag-name-regex", "", "推送或创建 tag 规则")
+	projectUpdateCmd.Flags().IntVar(&projUpdateTagCreatePushLevel, "tag-create-push-level", 0, "推送或创建 tag 权限，0 禁止/30 DEVELOPER+/40 MASTER+（枚举：0/30/40）")
+
+	// project search flags（query 为位置参数，其余与 project list 一致）
+	projectSearchCmd.Flags().StringVar(&projListOrderBy, "order-by", "", "排序字段，默认 created_at（枚举：id/name/path/created_at/updated_at/last_activity_at）")
+	projectSearchCmd.Flags().StringVar(&projListSort, "sort", "", "排序方向，默认 desc（枚举：asc/desc）")
+	projectSearchCmd.Flags().IntVar(&projListPage, "page", 0, "页码，默认 1")
+	projectSearchCmd.Flags().IntVar(&projListPerPage, "per-page", 0, "每页条数，1-100，默认 20")
+	projectSearchCmd.Flags().BoolVar(&projListArchived, "archived", false, "仅显示已归档项目")
+	projectSearchCmd.Flags().BoolVar(&projListWithArchived, "with-archived", false, "包含已归档项目")
+	projectSearchCmd.Flags().BoolVar(&projListWithPush, "with-push", false, "仅显示有推送的项目")
+	projectSearchCmd.Flags().BoolVar(&projListAbandoned, "abandoned", false, "仅显示废弃项目")
+	projectSearchCmd.Flags().StringVar(&projListVisibilityLevels, "visibility-levels", "", "可见性级别过滤，逗号分隔，默认 0,10,20（取值：0,10,20）")
 
 	// project members flags
-	projectMembersCmd.Flags().IntVar(&projMembersPage, "page", 0, "页码")
-	projectMembersCmd.Flags().IntVar(&projMembersPerPage, "per-page", 0, "每页条数")
+	projectMembersCmd.Flags().IntVar(&projMembersPage, "page", 0, "页码，默认 1")
+	projectMembersCmd.Flags().IntVar(&projMembersPerPage, "per-page", 0, "每页条数，1-100，默认 20")
 	projectMembersCmd.Flags().StringVar(&projMembersQuery, "query", "", "按用户名搜索")
 
 	// project share flags
 	projectShareCmd.Flags().IntVar(&projShareGroupID, "group-id", 0, "组 ID（必需）")
-	projectShareCmd.Flags().IntVar(&projShareGroupAccess, "group-access", 0, "组访问级别")
+	projectShareCmd.Flags().IntVar(&projShareGroupAccess, "group-access", 0, "组访问级别（枚举：10/15/20/30/40/50）")
 
 	// project events flags
-	projectEventsCmd.Flags().IntVar(&projEventsPage, "page", 0, "页码")
-	projectEventsCmd.Flags().IntVar(&projEventsPerPage, "per-page", 0, "每页条数")
+	projectEventsCmd.Flags().IntVar(&projEventsPage, "page", 0, "页码，默认 1")
+	projectEventsCmd.Flags().IntVar(&projEventsPerPage, "per-page", 0, "每页条数，1-100，默认 20")
 	projectEventsCmd.Flags().StringVar(&projEventsUser, "user", "", "按用户 ID 或用户名过滤")
 
 	// project stars flags
-	projectStarsCmd.Flags().IntVar(&projStarsPage, "page", 0, "页码")
-	projectStarsCmd.Flags().IntVar(&projStarsPerPage, "per-page", 0, "每页条数")
+	projectStarsCmd.Flags().IntVar(&projStarsPage, "page", 0, "页码，默认 1")
+	projectStarsCmd.Flags().IntVar(&projStarsPerPage, "per-page", 0, "每页条数，1-100，默认 20")
 
 	projectCmd.AddCommand(
 		projectListCmd, projectOwnedCmd, projectShowCmd, projectCreateCmd, projectUpdateCmd, projectDeleteCmd,

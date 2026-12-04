@@ -18,6 +18,8 @@ var (
 	lbFlagNewName     string
 	lbFlagPage        int
 	lbFlagPerPage     int
+	lbFlagOrderBy     string
+	lbFlagSort        string
 )
 
 var labelCmd = &cobra.Command{
@@ -35,6 +37,12 @@ var labelListCmd = &cobra.Command{
 				Page:    lbFlagPage,
 				PerPage: lbFlagPerPage,
 			},
+		}
+		if lbFlagOrderBy != "" {
+			opts.OrderBy = gongfeng.Ptr(lbFlagOrderBy)
+		}
+		if lbFlagSort != "" {
+			opts.Sort = gongfeng.Ptr(lbFlagSort)
 		}
 		labels, _, err := apiClient.Labels.ListLabels(context.Background(), projectID(), opts)
 		if err != nil {
@@ -119,18 +127,20 @@ var labelDeleteCmd = &cobra.Command{
 
 func init() {
 	// list flags
-	labelListCmd.Flags().IntVar(&lbFlagPage, "page", 0, "页码")
-	labelListCmd.Flags().IntVar(&lbFlagPerPage, "per-page", 0, "每页数量")
+	labelListCmd.Flags().IntVar(&lbFlagPage, "page", 0, "页码，默认 1")
+	labelListCmd.Flags().IntVar(&lbFlagPerPage, "per-page", 0, "每页数量，1-100，默认 20")
+	labelListCmd.Flags().StringVar(&lbFlagOrderBy, "order-by", "", "排序字段，默认 name（枚举：name/created_at）")
+	labelListCmd.Flags().StringVar(&lbFlagSort, "sort", "", "排序方向，默认 asc（枚举：asc/desc）")
 
 	// create flags
 	labelCreateCmd.Flags().StringVar(&lbFlagName, "name", "", "标签名称（必需）")
-	labelCreateCmd.Flags().StringVar(&lbFlagColor, "color", "", "标签颜色，如 #428BCA（必需）")
+	labelCreateCmd.Flags().StringVar(&lbFlagColor, "color", "", "标签颜色，如 #428BCA（取值：#RRGGBB）（必需）")
 	labelCreateCmd.Flags().StringVar(&lbFlagDescription, "description", "", "标签描述")
 
 	// update flags
 	labelUpdateCmd.Flags().StringVar(&lbFlagName, "name", "", "当前标签名称（必需）")
 	labelUpdateCmd.Flags().StringVar(&lbFlagNewName, "new-name", "", "新标签名称")
-	labelUpdateCmd.Flags().StringVar(&lbFlagColor, "color", "", "标签颜色")
+	labelUpdateCmd.Flags().StringVar(&lbFlagColor, "color", "", "标签颜色（取值：#RRGGBB）")
 	labelUpdateCmd.Flags().StringVar(&lbFlagDescription, "description", "", "标签描述")
 
 	// delete flags

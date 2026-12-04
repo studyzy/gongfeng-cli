@@ -114,8 +114,8 @@ var tagDeleteCmd = &cobra.Command{
 
 func init() {
 	// tag list flags
-	tagListCmd.Flags().IntVar(&tgFlagPage, "page", 0, "页码")
-	tagListCmd.Flags().IntVar(&tgFlagPerPage, "per-page", 0, "每页条数")
+	tagListCmd.Flags().IntVar(&tgFlagPage, "page", 0, "页码，默认 1")
+	tagListCmd.Flags().IntVar(&tgFlagPerPage, "per-page", 0, "每页条数，1-100，默认 20")
 
 	// tag create flags
 	tagCreateCmd.Flags().StringVar(&tgFlagTagName, "tag-name", "", "Tag 名称（必需）")

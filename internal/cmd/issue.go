@@ -105,6 +105,27 @@ var issueMyListCmd = &cobra.Command{
 		if isFlagSort != "" {
 			opts.Sort = gongfeng.Ptr(isFlagSort)
 		}
+		if isFlagIID != 0 {
+			opts.IID = gongfeng.Ptr(isFlagIID)
+		}
+		if isFlagResolveState != "" {
+			opts.ResolveState = gongfeng.Ptr(isFlagResolveState)
+		}
+		if isFlagGrade != 0 {
+			opts.Grade = gongfeng.Ptr(isFlagGrade)
+		}
+		if isFlagLabels != "" {
+			opts.Labels = gongfeng.Ptr(isFlagLabels)
+		}
+		if isFlagMilestone != "" {
+			opts.Milestone = gongfeng.Ptr(isFlagMilestone)
+		}
+		if isFlagCreatedAfter != "" {
+			opts.CreatedAfter = gongfeng.Ptr(isFlagCreatedAfter)
+		}
+		if isFlagCreatedBefore != "" {
+			opts.CreatedBefore = gongfeng.Ptr(isFlagCreatedBefore)
+		}
 		issues, _, err := apiClient.Issues.ListUserIssues(context.Background(), opts)
 		if err != nil {
 			exitWithAPIError(err)
@@ -234,25 +255,32 @@ var issueUnsubscribeCmd = &cobra.Command{
 
 func init() {
 	// list flags
-	issueListCmd.Flags().StringVar(&isFlagState, "state", "", "缺陷状态过滤（opened/closed）")
+	issueListCmd.Flags().StringVar(&isFlagState, "state", "", "缺陷状态过滤（枚举：opened/closed）")
 	issueListCmd.Flags().StringVar(&isFlagLabels, "labels", "", "标签过滤")
 	issueListCmd.Flags().StringVar(&isFlagMilestone, "milestone", "", "里程碑过滤")
-	issueListCmd.Flags().StringVar(&isFlagOrderBy, "order-by", "", "排序字段")
-	issueListCmd.Flags().StringVar(&isFlagSort, "sort", "", "排序方向（asc/desc）")
-	issueListCmd.Flags().IntVar(&isFlagPage, "page", 0, "页码")
-	issueListCmd.Flags().IntVar(&isFlagPerPage, "per-page", 0, "每页数量")
+	issueListCmd.Flags().StringVar(&isFlagOrderBy, "order-by", "", "排序字段，默认 created_at（枚举：created_at/updated_at）")
+	issueListCmd.Flags().StringVar(&isFlagSort, "sort", "", "排序方向，默认 desc（枚举：asc/desc）")
+	issueListCmd.Flags().IntVar(&isFlagPage, "page", 0, "页码，默认 1")
+	issueListCmd.Flags().IntVar(&isFlagPerPage, "per-page", 0, "每页数量，1-100，默认 20")
 	issueListCmd.Flags().IntVar(&isFlagIID, "iid", 0, "缺陷 IID 过滤")
-	issueListCmd.Flags().StringVar(&isFlagResolveState, "resolve-state", "", "解决状态过滤")
-	issueListCmd.Flags().IntVar(&isFlagGrade, "grade", 0, "等级过滤")
-	issueListCmd.Flags().StringVar(&isFlagCreatedAfter, "created-after", "", "创建时间起始过滤（ISO 8601）")
-	issueListCmd.Flags().StringVar(&isFlagCreatedBefore, "created-before", "", "创建时间截止过滤（ISO 8601）")
+	issueListCmd.Flags().StringVar(&isFlagResolveState, "resolve-state", "", "解决状态过滤（枚举：resolved/accepted/denied）")
+	issueListCmd.Flags().IntVar(&isFlagGrade, "grade", 0, "权重过滤，范围 1~10（取值：1-10）")
+	issueListCmd.Flags().StringVar(&isFlagCreatedAfter, "created-after", "", "创建时间起始过滤（取值：yyyy-MM-dd'T'HH:mm:ssZ）")
+	issueListCmd.Flags().StringVar(&isFlagCreatedBefore, "created-before", "", "创建时间截止过滤（取值：yyyy-MM-dd'T'HH:mm:ssZ）")
 
 	// my-list flags
-	issueMyListCmd.Flags().StringVar(&isFlagState, "state", "", "缺陷状态过滤（opened/closed）")
-	issueMyListCmd.Flags().StringVar(&isFlagOrderBy, "order-by", "", "排序字段")
-	issueMyListCmd.Flags().StringVar(&isFlagSort, "sort", "", "排序方向（asc/desc）")
-	issueMyListCmd.Flags().IntVar(&isFlagPage, "page", 0, "页码")
-	issueMyListCmd.Flags().IntVar(&isFlagPerPage, "per-page", 0, "每页数量")
+	issueMyListCmd.Flags().StringVar(&isFlagState, "state", "", "缺陷状态过滤（枚举：opened/closed）")
+	issueMyListCmd.Flags().StringVar(&isFlagOrderBy, "order-by", "", "排序字段，默认 created_at（枚举：created_at/updated_at）")
+	issueMyListCmd.Flags().StringVar(&isFlagSort, "sort", "", "排序方向，默认 desc（枚举：asc/desc）")
+	issueMyListCmd.Flags().IntVar(&isFlagPage, "page", 0, "页码，默认 1")
+	issueMyListCmd.Flags().IntVar(&isFlagPerPage, "per-page", 0, "每页数量，1-100，默认 20")
+	issueMyListCmd.Flags().IntVar(&isFlagIID, "iid", 0, "缺陷 IID 过滤")
+	issueMyListCmd.Flags().StringVar(&isFlagResolveState, "resolve-state", "", "解决状态过滤（枚举：resolved/accepted/denied）")
+	issueMyListCmd.Flags().IntVar(&isFlagGrade, "grade", 0, "权重过滤，范围 1~10（取值：1-10）")
+	issueMyListCmd.Flags().StringVar(&isFlagLabels, "labels", "", "标签过滤")
+	issueMyListCmd.Flags().StringVar(&isFlagMilestone, "milestone", "", "里程碑过滤")
+	issueMyListCmd.Flags().StringVar(&isFlagCreatedAfter, "created-after", "", "创建时间起始过滤（取值：yyyy-MM-dd'T'HH:mm:ssZ）")
+	issueMyListCmd.Flags().StringVar(&isFlagCreatedBefore, "created-before", "", "创建时间截止过滤（取值：yyyy-MM-dd'T'HH:mm:ssZ）")
 
 	// create flags
 	issueCreateCmd.Flags().StringVar(&isFlagTitle, "title", "", "缺陷标题（必需）")
@@ -260,7 +288,7 @@ func init() {
 	issueCreateCmd.Flags().IntVar(&isFlagAssigneeID, "assignee-id", 0, "指派人 ID")
 	issueCreateCmd.Flags().IntVar(&isFlagMilestoneID, "milestone-id", 0, "里程碑 ID")
 	issueCreateCmd.Flags().StringVar(&isFlagLabels, "labels", "", "标签")
-	issueCreateCmd.Flags().IntVar(&isFlagGrade, "grade", 0, "等级")
+	issueCreateCmd.Flags().IntVar(&isFlagGrade, "grade", 0, "权重，范围 1~10（取值：1-10）")
 
 	// update flags
 	issueUpdateCmd.Flags().StringVar(&isFlagTitle, "title", "", "缺陷标题")
@@ -268,9 +296,9 @@ func init() {
 	issueUpdateCmd.Flags().IntVar(&isFlagAssigneeID, "assignee-id", 0, "指派人 ID")
 	issueUpdateCmd.Flags().IntVar(&isFlagMilestoneID, "milestone-id", 0, "里程碑 ID")
 	issueUpdateCmd.Flags().StringVar(&isFlagLabels, "labels", "", "标签")
-	issueUpdateCmd.Flags().StringVar(&isFlagStateEvent, "state-event", "", "状态事件（close/reopen）")
-	issueUpdateCmd.Flags().StringVar(&isFlagResolveState, "resolve-state", "", "解决状态")
-	issueUpdateCmd.Flags().IntVar(&isFlagGrade, "grade", 0, "等级")
+	issueUpdateCmd.Flags().StringVar(&isFlagStateEvent, "state-event", "", "缺陷事件（枚举：close/reopen）")
+	issueUpdateCmd.Flags().StringVar(&isFlagResolveState, "resolve-state", "", "解决状态（枚举：resolved/accepted/denied）")
+	issueUpdateCmd.Flags().IntVar(&isFlagGrade, "grade", 0, "权重，范围 1~10（取值：1-10）")
 
 	issueCmd.AddCommand(issueListCmd, issueMyListCmd, issueShowCmd, issueCreateCmd, issueUpdateCmd, issueSubscribeCmd, issueUnsubscribeCmd)
 	rootCmd.AddCommand(issueCmd)

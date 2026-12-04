@@ -158,6 +158,7 @@ var commitCommentsCmd = &cobra.Command{
 var commitCreateCommentCmd = &cobra.Command{
 	Use:   "create-comment <sha>",
 	Short: "创建提交评论",
+	Long:  "行级评论必须同时提供 --path、--line、--line-type；只传其中一个会被 API 拒绝。",
 	Args:  cobra.ExactArgs(1),
 	RunE: func(cmd *cobra.Command, args []string) error {
 		requireProjectID()
@@ -217,31 +218,31 @@ var commitRefsCmd = &cobra.Command{
 
 func init() {
 	// commit list flags
-	commitListCmd.Flags().IntVar(&cmFlagPage, "page", 0, "页码")
-	commitListCmd.Flags().IntVar(&cmFlagPerPage, "per-page", 0, "每页条数")
+	commitListCmd.Flags().IntVar(&cmFlagPage, "page", 0, "页码，默认 1")
+	commitListCmd.Flags().IntVar(&cmFlagPerPage, "per-page", 0, "每页条数，1-100，默认 20")
 	commitListCmd.Flags().StringVar(&cmFlagRefName, "ref-name", "", "分支名或 Tag 名")
 	commitListCmd.Flags().StringVar(&cmFlagPath, "path", "", "文件路径过滤")
-	commitListCmd.Flags().StringVar(&cmFlagSince, "since", "", "起始时间（ISO 8601 格式）")
-	commitListCmd.Flags().StringVar(&cmFlagUntil, "until", "", "截止时间（ISO 8601 格式）")
+	commitListCmd.Flags().StringVar(&cmFlagSince, "since", "", "起始时间，需 URL 转码（取值：yyyy-MM-dd'T'HH:mm:ssZ）")
+	commitListCmd.Flags().StringVar(&cmFlagUntil, "until", "", "截止时间，需 URL 转码（取值：yyyy-MM-dd'T'HH:mm:ssZ）")
 
 	// commit diff flags
 	commitDiffCmd.Flags().StringVar(&cmDiffFlagPath, "path", "", "按文件路径过滤")
 	commitDiffCmd.Flags().BoolVar(&cmDiffFlagIgnoreWhiteSpace, "ignore-white-space", false, "忽略空白字符差异")
 
 	// commit comments flags
-	commitCommentsCmd.Flags().IntVar(&cmCommentsFlagPage, "page", 0, "页码")
-	commitCommentsCmd.Flags().IntVar(&cmCommentsFlagPerPage, "per-page", 0, "每页条数")
+	commitCommentsCmd.Flags().IntVar(&cmCommentsFlagPage, "page", 0, "页码，默认 1")
+	commitCommentsCmd.Flags().IntVar(&cmCommentsFlagPerPage, "per-page", 0, "每页条数，1-100，默认 20")
 
 	// commit create-comment flags
 	commitCreateCommentCmd.Flags().StringVar(&cmCreateCommentFlagNote, "note", "", "评论内容（必需）")
 	commitCreateCommentCmd.Flags().StringVar(&cmCreateCommentFlagPath, "path", "", "文件路径")
 	commitCreateCommentCmd.Flags().IntVar(&cmCreateCommentFlagLine, "line", 0, "行号")
-	commitCreateCommentCmd.Flags().StringVar(&cmCreateCommentFlagLineType, "line-type", "", "行类型（new/old）")
+	commitCreateCommentCmd.Flags().StringVar(&cmCreateCommentFlagLineType, "line-type", "", "变更行类型（枚举：old/new）")
 
 	// commit refs flags
-	commitRefsCmd.Flags().IntVar(&cmRefsFlagPage, "page", 0, "页码")
-	commitRefsCmd.Flags().IntVar(&cmRefsFlagPerPage, "per-page", 0, "每页条数")
-	commitRefsCmd.Flags().StringVar(&cmRefsFlagType, "type", "", "引用类型（branch/tag）")
+	commitRefsCmd.Flags().IntVar(&cmRefsFlagPage, "page", 0, "页码，默认 1")
+	commitRefsCmd.Flags().IntVar(&cmRefsFlagPerPage, "per-page", 0, "每页条数，1-100，默认 20")
+	commitRefsCmd.Flags().StringVar(&cmRefsFlagType, "type", "", "引用类型，默认 all（枚举：branch/tag/all）")
 
 	commitCmd.AddCommand(commitListCmd, commitShowCmd, commitDiffCmd, commitCommentsCmd, commitCreateCommentCmd, commitRefsCmd)
 	rootCmd.AddCommand(commitCmd)
