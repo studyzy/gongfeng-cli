@@ -26,6 +26,7 @@ var (
 	mrFlagApproverRule int
 	mrFlagStateEvent   string
 	mrFlagMergeMsg     string
+	mrFlagTargetProjID int
 )
 
 var mrCmd = &cobra.Command{
@@ -84,6 +85,21 @@ var mrShowCmd = &cobra.Command{
 var mrCreateCmd = &cobra.Command{
 	Use:   "create",
 	Short: "创建 MR",
+	Long: `创建 MR。
+
+--project-id 指定【源分支所在项目】（你自己的 fork 或主仓库）。
+跨 fork 提交 MR 时，用 --target-project-id 指定要合入的目标项目，
+此时源分支从 --project-id 项目读取，目标分支在 --target-project-id 项目。
+
+示例：
+  # 同仓库内创建
+  gongfeng --project-id cls_team/repo mr create \
+    --source-branch feature/x --target-branch master --title "feat: x"
+
+  # fork → 上游（源分支在你的 fork，合入主仓库）
+  gongfeng --project-id me/repo mr create \
+    --source-branch feature/x --target-branch master \
+    --target-project-id cls_team/repo --title "feat: x"`,
 	RunE: func(cmd *cobra.Command, args []string) error {
 		requireProjectID()
 		if mrFlagSourceBranch == "" {
@@ -111,6 +127,9 @@ var mrCreateCmd = &cobra.Command{
 		}
 		if mrFlagApproverRule != 0 {
 			opts.ApproverRule = gongfeng.Ptr(mrFlagApproverRule)
+		}
+		if mrFlagTargetProjID != 0 {
+			opts.TargetProjectID = gongfeng.Ptr(mrFlagTargetProjID)
 		}
 		mr, _, err := apiClient.MergeRequests.CreateMergeRequest(context.Background(), projectID(), opts)
 		if err != nil {
@@ -258,6 +277,7 @@ func init() {
 	mrCreateCmd.Flags().IntVar(&mrFlagAssigneeID, "assignee-id", 0, "指派人 ID")
 	mrCreateCmd.Flags().StringVar(&mrFlagReviewers, "reviewers", "", "评审人")
 	mrCreateCmd.Flags().IntVar(&mrFlagApproverRule, "approver-rule", 0, "审批规则")
+	mrCreateCmd.Flags().IntVar(&mrFlagTargetProjID, "target-project-id", 0, "目标项目 ID（跨 fork 提交 MR 时指定合入项目）")
 
 	// update flags
 	mrUpdateCmd.Flags().StringVar(&mrFlagTitle, "title", "", "MR 标题")

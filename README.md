@@ -81,8 +81,15 @@ gongfeng project show namespace/myproject
 # 查询 MR 列表
 gongfeng mr list
 
-# 创建 MR
+# 创建 MR（同仓库内）
 gongfeng mr create --source-branch feature/xxx --target-branch main --title "feat: 新功能"
+
+# 创建跨 fork MR：源分支在你的 fork，合入上游主仓库
+#   --project-id            = 源分支所在项目（你的 fork）
+#   --target-project-id     = 目标项目 ID（要合入的上游仓库）
+gongfeng --project-id me/repo mr create \
+  --source-branch feature/xxx --target-branch main \
+  --target-project-id 123456 --title "feat: 新功能"
 
 # 合并 MR（参数为全局 id，非 iid）
 gongfeng mr accept 42
